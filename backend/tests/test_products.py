@@ -26,7 +26,7 @@ def test_staff_give_a_customer_other_products(client, boss, outbox, monkeypatch)
     land = next(p for p in paid if p["product"] == "land")
     assert land["status"] == "active" and land["licence_kind"] == "paid" and "dxf_import" in land["features"]
     assert "ai_georeference" not in land["features"] and land["limits"]["parcels"] == 400000
-    assert "fees" in land["features"]                                    # Advanced has ground rent and fees
+    assert "fees" in land["features"]                                    # every plan has ground rent and fees
     assert boss.put(f"/admin/orgs/{o['id']}/products/land", json={"features": {"teleport": True}}).status_code == 422
     assert boss.put(f"/admin/orgs/{o['id']}/products/hub", json={}).status_code == 422
     assert boss.put(f"/admin/orgs/{o['id']}/products/gold", json={}).status_code == 422
@@ -124,10 +124,9 @@ def test_polygis_is_a_product(client, boss, outbox, crm):
     assert {"geoprocessing", "raster", "layouts"} <= set(adv["features"])
 
 
-def test_ground_rent_and_fees_is_advanced_or_switched_on(client, boss, monkeypatch):
+def test_every_land_registry_plan_has_ground_rent_and_fees(client, boss, monkeypatch):
     monkeypatch.setattr(settings, "product_urls", "land=https://land.example/")
     o = customer(boss)
-    std = boss.put(f"/admin/orgs/{o['id']}/products/land", json={"plan": "standard", "licence_kind": "demo"}).json()
-    assert "fees" not in next(p for p in std if p["product"] == "land")["features"]
-    on = boss.put(f"/admin/orgs/{o['id']}/products/land", json={"features": {"fees": True}}).json()
-    assert "fees" in next(p for p in on if p["product"] == "land")["features"]
+    for plan in ("standard", "advanced"):
+        got = boss.put(f"/admin/orgs/{o['id']}/products/land", json={"plan": plan, "licence_kind": "demo"}).json()
+        assert "fees" in next(p for p in got if p["product"] == "land")["features"]

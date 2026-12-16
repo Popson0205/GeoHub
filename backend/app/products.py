@@ -23,7 +23,7 @@ GIS_PLAN_WORDS = {"standard": "Basic", "advanced": "Advanced", "custom": "Custom
 
 # What each plan switches on. Custom = everything; anything else is set per organization.
 FEATURES = {
-    "land": {"standard": ("parcels", "titles", "transactions", "public_lookup"),
+    "land": {"standard": ("parcels", "titles", "transactions", "public_lookup", "fees"),
              "advanced": ("parcels", "titles", "transactions", "public_lookup", "dxf_import", "ai_georeference",
                           "workflows", "valuations", "disputes", "fees")},
     "check": {"standard": ("reports",), "advanced": ("reports", "batch", "ai_briefing", "title_status")},
