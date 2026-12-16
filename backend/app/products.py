@@ -25,7 +25,7 @@ GIS_PLAN_WORDS = {"standard": "Basic", "advanced": "Advanced", "custom": "Custom
 FEATURES = {
     "land": {"standard": ("parcels", "titles", "transactions", "public_lookup"),
              "advanced": ("parcels", "titles", "transactions", "public_lookup", "dxf_import", "ai_georeference",
-                          "workflows", "valuations", "disputes")},
+                          "workflows", "valuations", "disputes", "fees")},
     "check": {"standard": ("reports",), "advanced": ("reports", "batch", "ai_briefing", "title_status")},
     "farm": {"standard": ("monitoring", "zones", "suitability", "alerts"),
              "advanced": ("monitoring", "zones", "suitability", "alerts", "prescriptions", "verification")},
@@ -39,6 +39,7 @@ FEATURE_NAMES = {
     "parcels": "Parcels", "titles": "Titles and owners", "transactions": "Transfers and transactions",
     "public_lookup": "Public parcel lookup", "dxf_import": "Survey plan (DXF) import", "ai_georeference": "AI georeferencing",
     "workflows": "Approval workflows", "valuations": "Valuations", "disputes": "Disputes",
+    "fees": "Ground rent and fees",
     "reports": "Location reports", "batch": "Batch checks", "ai_briefing": "AI briefing", "title_status": "Title status",
     "monitoring": "Satellite monitoring", "zones": "Management zones", "suitability": "Crop suitability",
     "drone": "Drone imagery", "plant_count": "Plant counts", "prescriptions": "Variable-rate prescriptions",
