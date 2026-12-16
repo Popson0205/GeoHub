@@ -11,7 +11,7 @@ const HELP: Record<ProductId, string> = {
 };
 const FEATURE: Record<string, string> = {
   parcels: "Parcels", titles: "Titles and owners", transactions: "Transfers", public_lookup: "Public lookup", dxf_import: "DXF import",
-  ai_georeference: "AI georeferencing", workflows: "Approval workflows", valuations: "Valuations", disputes: "Disputes", reports: "Reports",
+  ai_georeference: "AI georeferencing", workflows: "Approval workflows", valuations: "Valuations", disputes: "Disputes", fees: "Ground rent and fees", reports: "Reports",
   batch: "Batch checks", ai_briefing: "AI briefing", title_status: "Title status", monitoring: "Monitoring", zones: "Zones",
   suitability: "Suitability", drone: "Drone imagery", plant_count: "Plant counts", prescriptions: "Prescriptions",
   alerts: "Weekly alerts", verification: "Verification reports",
