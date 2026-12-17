@@ -193,3 +193,24 @@ def test_one_app_reads_another_for_the_person_by_token_exchange(client, boss, ou
     assert ask(subject_token=t["access_token"]).status_code == 400                    # a FarmScan token is not Land's to swap
     assert ask(subject_token="not-a-token").status_code == 400
     assert ask(audience="nope").status_code == 400
+
+
+def test_a_portal_client_signs_in_people_with_no_office(client, apps, monkeypatch):
+    portal_cb = "https://land.example/portal/callback"
+    monkeypatch.setattr(settings, "id_clients", json.dumps([
+        {"id": "land", "redirect_uris": [CALLBACK], "secret": SECRET},
+        {"id": "land-portal", "product": "land", "portal": True, "redirect_uris": [portal_cb], "secret": SECRET}]))
+    p = Actor(client, "Surveyor Sade")
+    # the office app refuses her: her own account has no Land Registry
+    assert p.post("/id/authorize", json={"client_id": "land", "redirect_uri": CALLBACK, "code_challenge": GeoEstateID.challenge("v" * 50)}).status_code == 403
+    r = p.post("/id/authorize", json={"client_id": "land-portal", "redirect_uri": portal_cb, "state": "x", "code_challenge": GeoEstateID.challenge("v" * 50)})
+    assert r.status_code == 200, r.text
+    code = parse_qs(urlsplit(r.json()["redirect_to"]).query)["code"][0]
+    portal = GeoEstateID(geohub=settings.app_url, api="http://testserver", client_id="land-portal", client_secret=SECRET, transport=Through(client))
+    tokens = portal.exchange(code, portal_cb, "v" * 50)
+    claims = portal.verify(tokens["access_token"])
+    assert claims["portal"] is True and claims["org"] is None and claims["product"] is None and claims["email"] == p.email
+    # a portal token is no good to the office app, nor to Geohub's data
+    with pytest.raises(Exception):
+        apps.verify(tokens["access_token"])
+    assert client.get("/id/data/forms", headers={"Authorization": f"Bearer {tokens['access_token']}"}).status_code in (401, 403, 404)
