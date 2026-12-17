@@ -12,7 +12,7 @@ import type { OrgBranding, MediaItem, FeatureStatus, AuditEvent, AuditKind, Org,
   Bundle, Change, Dataset, ExportFormat, Feature, FeatureCollection, Form, Geometry, GeometryType, ImageryAsset,
   Job, License, NewFeature, Project, Props, PullResult, PushResult, Session, User,
   GeoFeature, MapImportResult, MapLayers, WorkMap,
-  InstallationLicence, IssuedLicenceKey, ProductId, ProductInput, ProductLicence, SupportVisit, StaffMember, StaffNote, StaffActivity, StaffRole, StaffMe, LicenceEvent, LicenceStatus, AdminOrgDetail, AdminPerson,
+  InstallationLicence, IssuedLicenceKey, ProductId, ProductInput, ProductLicence, ProductAccess, SupportVisit, StaffMember, StaffNote, StaffActivity, StaffRole, StaffMe, LicenceEvent, LicenceStatus, AdminOrgDetail, AdminPerson,
   Team, ProjectTeam, TeamProjectRole, ImportResult, ImportRow, MfaStatus, ApiKey, AddableRole, PeopleKind,
   Activity, ContributorsReport, ProjectMember, PublicForm, Role, ShareMode, Sharing, JoinPreview, MapMember, MapRole, MapSettings, PublishInput, ReviewStatus,
   FormTemplate, FormField,
@@ -147,6 +147,29 @@ export class MockApi implements Api {
       subscription_starts: org.subscription_starts ?? null, subscription_ends: lic?.ends ?? null, grace_ends: lic?.grace_ends ?? null,
       limits: {}, features: [], url: window.location.origin };
     return [hub, ...this.otherProducts(org.id, !!org.suspended)];
+  }
+  private access = new Set<string>();
+  private accessView(product: ProductId, lic: ProductLicence): ProductAccess {
+    const people = this.orgState.members.filter((m) => m.status === "active").map((m) => {
+      const always = m.role === "owner" || m.role === "admin";
+      return { user_id: m.user_id!, name: m.name ?? m.email, email: m.email, role: m.role, always, has: always || this.access.has(`${product}:${m.user_id}`) };
+    });
+    return { product, name: lic.name, plan_name: lic.plan_name, status: lic.status, status_name: lic.status_name, subscription_ends: lic.subscription_ends,
+      features: lic.features, seats: lic.limits.seats ?? null, used: people.filter((p) => p.has).length, people };
+  }
+  async productAccess(): Promise<ProductAccess[]> {
+    await wait(); this.auth(); this.orgAdmin();
+    return (await this.orgProducts()).filter((p) => p.product !== "hub").map((p) => this.accessView(p.product, p));
+  }
+  async setProductAccess(product: ProductId, userId: string, granted: boolean): Promise<ProductAccess> {
+    await wait(); this.auth(); this.orgAdmin();
+    const cur = (await this.productAccess()).find((p) => p.product === product);
+    if (!cur) throw new ApiError(409, "Your organization does not have this product.", undefined, "no_product");
+    const k = `${product}:${userId}`;
+    if (granted && !this.access.has(k) && cur.seats != null && cur.used + 1 > cur.seats)
+      throw new ApiError(402, `Your ${cur.name} licence includes ${cur.seats} seats, and all are in use. Take access from someone first, or contact GeoEstate to add more.`, undefined, "plan_limit");
+    granted ? this.access.add(k) : this.access.delete(k);
+    return (await this.productAccess()).find((p) => p.product === product)!;
   }
   // ---- other GeoEstate products (demo): kept per organization
   private get productState() { return (this.s.orgProducts ??= {}); }
