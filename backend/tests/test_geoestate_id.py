@@ -214,3 +214,24 @@ def test_a_portal_client_signs_in_people_with_no_office(client, apps, monkeypatc
     with pytest.raises(Exception):
         apps.verify(tokens["access_token"])
     assert client.get("/id/data/forms", headers={"Authorization": f"Bearer {tokens['access_token']}"}).status_code in (401, 403, 404)
+
+
+def test_an_app_can_have_geohub_email_a_portal_invitation(client, apps, monkeypatch):
+    from app import mailer
+    sent = []
+
+    async def fake(to, subject, body, *, action=None, key=None, raise_errors=False, brand=None):
+        sent.append({"to": to, "subject": subject, "body": body, "action": action})
+        return True
+    monkeypatch.setattr(mailer, "send_email", fake)
+    ok = {"client_id": "land", "client_secret": SECRET, "to": "tunde@survey.example", "name": "Tunde Ojo", "office": "Lagos Lands Bureau", "invited_by": "Ade Registrar"}
+    r = client.post("/id/invite", json=ok)
+    assert r.status_code == 200 and r.json() == {"sent": True, "link": "https://land.example/portal"}
+    m = sent[0]
+    assert m["to"] == "tunde@survey.example" and "Lagos Lands Bureau" in m["subject"] and "Ade Registrar" in m["body"]
+    assert m["action"] == ("Open the surveyor portal", "https://land.example/portal") and "/login?signup=1" in m["body"]
+    # the app's secret is required; an app with no secret cannot send; a bad address is refused
+    assert client.post("/id/invite", json={**ok, "client_secret": "x" * 40}).status_code == 401
+    assert client.post("/id/invite", json={**ok, "client_id": "farm", "client_secret": ""}).status_code in (401, 403)
+    assert client.post("/id/invite", json={**ok, "to": "not-an-email"}).status_code == 422
+    assert len(sent) == 1

@@ -8,6 +8,7 @@
   GET  /id/userinfo                who the access token's person is, as of now
   POST /id/revoke                  sign out of the app: its refresh token stops working"""
 import secrets
+from datetime import date
 from urllib.parse import urlencode, urlsplit
 
 from fastapi import APIRouter, Depends, Request
@@ -20,6 +21,7 @@ from ..config import settings
 from ..db import get_conn
 from ..deps import gate, session_user
 from ..errors import Problem
+from .. import mailer
 from ..logging_setup import client_ip
 from ..security import hash_token
 
@@ -190,3 +192,39 @@ async def revoke(request: Request, conn=Depends(get_conn)):
     await conn.execute("UPDATE id_refresh_tokens SET revoked_at = now() WHERE token_hash = %s AND client_id = %s AND revoked_at IS NULL",
                        (hash_token(f.get("token") or ""), c["id"]))
     return {"revoked": True}                                       # the same answer whether or not it existed (RFC 7009)
+
+
+class InviteIn(BaseModel):
+    client_id: str
+    client_secret: str
+    to: str = Field(max_length=200, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    name: str = Field("", max_length=160)
+    office: str = Field(min_length=2, max_length=200, description="The office that accepted them")
+    invited_by: str = Field("", max_length=160)
+
+
+@router.post("/invite", summary="An app asks Geohub to email a person an invitation to its portal (fixed wording)",
+             dependencies=[Depends(ratelimit.limit("id-invite", 60, 3600))])
+async def invite(body: InviteIn, request: Request, conn=Depends(get_conn)):
+    """For apps that have portals for outside people (the Land Registry surveyor portal) and no mail of their own. The app proves
+    who it is with its client secret; the message is Geohub's, with only the person's name, the office and who invited them filled in,
+    and the link is built from the app's own registered address, so this cannot be used to send anything else to anyone."""
+    c = gid.client(body.client_id)
+    if not c["secret_hash"]:
+        raise Problem(403, "This app has no secret registered, so it cannot send invitations.", code="invalid_client")
+    gid.check_secret(c, body.client_secret)
+    if not c["redirect_uris"]:
+        raise Problem(409, "This app has no address registered.", code="no_address")
+    u = urlsplit(c["redirect_uris"][0])
+    link = f"{u.scheme}://{u.netloc}/portal"
+    who = body.invited_by.strip()
+    text = (f"Hello{' ' + body.name.strip() if body.name.strip() else ''},\n\n"
+            f"{body.office.strip()} has accepted you as a licensed surveyor on {c['name']}"
+            f"{', added by ' + who if who else ''}. You can now send survey plans to the office through its surveyor portal.\n\n"
+            f"Sign in with your GeoEstate ID using this email address ({body.to}). If you do not have a GeoEstate ID yet, create a free one first "
+            f"at {settings.app_url}/login?signup=1 using this same email address, then open the portal.\n\n"
+            "If you were not expecting this, you can ignore this message.")
+    sent = await mailer.send_email(body.to, f"{body.office.strip()} has accepted you on {c['name']}", text, action=("Open the surveyor portal", link),
+                                   key=f"invite:{c['id']}:{body.to.lower()}:{body.office.strip().lower()}:{date.today()}")
+    await audit(conn, "id.invite", target_type="client", target_id=c["id"], ip=client_ip(request), to=body.to.lower(), office=body.office.strip(), sent=sent)
+    return {"sent": sent, "link": link}
