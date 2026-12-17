@@ -1154,6 +1154,10 @@ class ProductOut(BaseModel):
     url: str | None = Field(None, description="Where the product is, for the app switcher")
 
 
+class ProductAccessIn(BaseModel):
+    granted: bool
+
+
 class ProductIn(BaseModel):
     plan: Literal["standard", "advanced", "custom"] = "standard"
     licence_kind: Literal["paid", "demo"] = Field("paid", description="demo: a month, dates set for you")

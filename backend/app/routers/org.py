@@ -7,7 +7,7 @@ from uuid import UUID
 from email_validator import EmailNotValidError, validate_email
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, Response, UploadFile
 
-from .. import branding, domains, licence_keys, orgs, peopleimport, products, ratelimit
+from .. import product_access, branding, domains, licence_keys, orgs, peopleimport, products, ratelimit
 from ..audit import audit
 from ..config import settings
 from ..db import get_conn
@@ -16,7 +16,7 @@ from ..errors import Problem
 from ..logging_setup import client_ip
 from ..mailer import send_email
 from .. import passwords
-from ..schemas import LicenceKeyPaste, ProductOut, SupportVisitOut, AccountIn, AccountOut, AddableRole, ImportOut, OrgBrandingPatch, OrgDomainIn, OrgDomainOut, OrgDomainPatch, OrgMemberIn, OrgMemberOut, OrgMemberPatch, OrgOut, OrgPatch
+from ..schemas import ProductAccessIn, LicenceKeyPaste, ProductOut, SupportVisitOut, AccountIn, AccountOut, AddableRole, ImportOut, OrgBrandingPatch, OrgDomainIn, OrgDomainOut, OrgDomainPatch, OrgMemberIn, OrgMemberOut, OrgMemberPatch, OrgOut, OrgPatch
 
 router = APIRouter(prefix="/org", tags=["organization"])
 public_router = APIRouter(tags=["organization"])
@@ -47,6 +47,24 @@ async def get_org(user=Depends(current_user), conn=Depends(get_conn)):
 async def get_products(user=Depends(current_user), conn=Depends(get_conn)):
     m = await orgs.require_membership(conn, user)
     return await products.of_org(conn, m["org_id"])
+
+
+@router.get("/product-access", summary="Each product's licence, its seats, and who has access (admins)")
+async def get_product_access(user=Depends(current_user), conn=Depends(get_conn)):
+    m = await orgs.require_org_role(conn, user, "admin")
+    return await product_access.overview(conn, m["org_id"])
+
+
+@router.put("/product-access/{product}/{user_id}", summary="Give someone access to a product, or take it away (admins)")
+async def put_product_access(product: str, user_id: UUID, body: ProductAccessIn, request: Request, user=Depends(current_user), conn=Depends(get_conn)):
+    m = await orgs.require_org_role(conn, user, "admin")
+    if body.granted:
+        await product_access.grant(conn, m["org_id"], user_id, product, user["id"])
+    else:
+        await product_access.revoke(conn, m["org_id"], user_id, product)
+    await audit(conn, "org.product_access", actor_id=user["id"], target_type="organization", target_id=m["org_id"], ip=client_ip(request),
+                product=product, person=str(user_id), granted=body.granted)
+    return next(x for x in await product_access.overview(conn, m["org_id"]) if x["product"] == product)
 
 
 @router.get("/licence-key", summary="This installation's licence key (on customers' own installations)")

@@ -106,6 +106,12 @@ export interface ProductLicence {
   subscription_starts: string | null; subscription_ends: string | null; grace_ends: string | null;
   limits: Record<string, number | null>; features: string[]; url: string | null;
 }
+/** One product's licence and who in the organization may open it. */
+export interface ProductAccess {
+  product: ProductId; name: string; plan_name: string; status: LicenceStatus; status_name: string; subscription_ends: string | null;
+  features: string[]; seats: number | null; used: number;
+  people: { user_id: string; name: string; email: string; role: OrgRole; always: boolean; has: boolean }[];
+}
 /** A licence key's contents, as shown (the key itself only when asked for). */
 export interface LicenceKeySummary {
   id: string; customer: string; installation: string; issued_at: string; note: string | null; issued_by?: string | null;

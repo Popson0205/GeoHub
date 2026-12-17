@@ -1,7 +1,7 @@
 import { NO_LOCATION } from "./dashboardShare";
 import { config } from "./config";
 import { normalizeConfig } from "./dashboard";
-import type { FormTemplate, InstallationLicence, IssuedLicenceKey, ProductId, ProductInput, ProductLicence, MediaItem, FeatureStatus, AuditEvent, AuditKind, Org, OrgMember, OrgRole, EmailCheck, AccountInput, AccountResult, PasswordLink,
+import type { FormTemplate, InstallationLicence, IssuedLicenceKey, ProductId, ProductInput, ProductLicence, ProductAccess, MediaItem, FeatureStatus, AuditEvent, AuditKind, Org, OrgMember, OrgRole, EmailCheck, AccountInput, AccountResult, PasswordLink,
   AdminOrg, AdminOrgInput, AdminOrgPatch, OrgRequest, OrgRequestInput, RequestStatus, DomainRole, OrgDomain, SsoProvider, DatasetVisibility,
   Bundle, Change, Dataset, ExportFormat, Feature, FeatureCollection, Form, FormField, GeometryType, ImageryAsset,
   Job, License, NewFeature, Project, Props, PullResult, PushResult, Session, User, Geometry,
@@ -38,6 +38,10 @@ export interface Api {
   getOrg(): Promise<Org>;
   /** The GeoEstate products your organization has, Geohub first. */
   orgProducts(): Promise<ProductLicence[]>;
+  /** Each product's licence, seats and who has access (owners and administrators). */
+  productAccess(): Promise<ProductAccess[]>;
+  /** Give someone a place in a product, or take it away; returns that product's new picture. */
+  setProductAccess(product: ProductId, userId: string, granted: boolean): Promise<ProductAccess>;
   /** GeoEstate ID: an app Geohub signs people in to, and a one-time code to take back to it. */
   idClient(clientId: string, redirectUri: string): Promise<{ id: string; name: string; product: string }>;
   idAuthorize(req: { client_id: string; redirect_uri: string; state?: string; code_challenge?: string; code_challenge_method?: string }): Promise<{ redirect_to: string; app: string }>;
@@ -761,6 +765,8 @@ class HttpApi implements Api {
   getJob(id: string) { return this.req<Wire>("GET", `/jobs/${id}`).then(toJob); }
   getOrg() { return this.req<Org>("GET", "/org"); }
   orgProducts() { return this.req<ProductLicence[]>("GET", "/org/products"); }
+  productAccess() { return this.req<ProductAccess[]>("GET", "/org/product-access"); }
+  setProductAccess(product: ProductId, userId: string, granted: boolean) { return this.req<ProductAccess>("PUT", `/org/product-access/${product}/${userId}`, { granted }); }
   idClient(clientId: string, redirectUri: string) {
     return this.req<{ id: string; name: string; product: string }>("GET", `/id/clients/${encodeURIComponent(clientId)}?redirect_uri=${encodeURIComponent(redirectUri)}`);
   }

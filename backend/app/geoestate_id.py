@@ -24,7 +24,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-from . import branding, orgs, products, staff
+from . import product_access, branding, orgs, products, staff
 from .config import settings
 from .errors import Problem
 from .security import hash_token
@@ -150,6 +150,9 @@ async def claims_for(conn, user_id, c: dict) -> dict:
         who = f"{m['name']} does" if m else "Your account does"
         raise Problem(403, f"{who} not have {c['name']}. Ask GeoEstate NIG Limited for it, or for a month's demo.",
                       code="no_product", product=c["product"])
+    if product and m and not role and not await product_access.has_access(conn, m["org_id"], user_id, m["role"], c["product"]):
+        raise Problem(403, f"You have not been given access to {c['name']}. Ask an administrator of {m['name']} to give it to you.",
+                      code="no_product_access", product=c["product"])
     if not product and settings.staff_require_mfa and not u["mfa_enabled"]:
         raise Problem(403, "GeoEstate staff must use two-step sign-in to open customers' apps. Turn it on under Account "
                            "security in Geohub.", code="staff_mfa_required")
