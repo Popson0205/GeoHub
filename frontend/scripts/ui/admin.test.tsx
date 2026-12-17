@@ -75,10 +75,14 @@ const ok = (c: boolean, m: string) => { console.log((c ? "PASS " : "FAIL ") + m)
   ok((screen.getByLabelText("Ends") as HTMLInputElement).value === "2027-02-28", "choosing the start fills in a year's end date");
   type(screen.getByLabelText("Field collectors"), "80");
   type(screen.getByLabelText(/Invoice number/), "GE-2026-0007");
+  await click(screen.getByRole("checkbox", { name: /Land Registry/ }));
+  ok(/Land Registry plan/.test(screen.getByLabelText("Land Registry plan").getAttribute("aria-label") ?? ""), "choosing a product asks for its plan and seats");
+  type(screen.getByLabelText("Land Registry seats"), "10");
   await click(screen.getByRole("button", { name: "Set up and email the owner" }));
   await until(() => !!screen.queryByRole("heading", { name: "Jos Mapping Co", level: 1 }));
   const made = api.s.adminOrgs.find((o: any) => o.name === "Jos Mapping Co");
   ok(!!made && made.plan === "standard" && made.caps.collectors === 80 && made.subscription_ends === "2027-02-28", "the customer is made on its plan, dates and caps");
+  ok(api.productState?.[made.id]?.land?.plan === "standard", "the product is licensed with the customer in the same step");
   ok(/Chidi Eze has been emailed/.test(text()) && /GE-2026-0007/.test(text()), "the owner is emailed, and the customer page opens with the invoice in its history");
   cleanup();
 

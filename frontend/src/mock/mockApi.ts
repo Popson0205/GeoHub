@@ -12,7 +12,7 @@ import type { OrgBranding, MediaItem, FeatureStatus, AuditEvent, AuditKind, Org,
   Bundle, Change, Dataset, ExportFormat, Feature, FeatureCollection, Form, Geometry, GeometryType, ImageryAsset,
   Job, License, NewFeature, Project, Props, PullResult, PushResult, Session, User,
   GeoFeature, MapImportResult, MapLayers, WorkMap,
-  InstallationLicence, IssuedLicenceKey, ProductId, ProductInput, ProductLicence, ProductAccess, SupportVisit, StaffMember, StaffNote, StaffActivity, StaffRole, StaffMe, LicenceEvent, LicenceStatus, AdminOrgDetail, AdminPerson,
+  InstallationLicence, IssuedLicenceKey, ProductId, ProductInput, ProductLicence, ProductAccess, ChecklistItem, SupportVisit, StaffMember, StaffNote, StaffActivity, StaffRole, StaffMe, LicenceEvent, LicenceStatus, AdminOrgDetail, AdminPerson,
   Team, ProjectTeam, TeamProjectRole, ImportResult, ImportRow, MfaStatus, ApiKey, AddableRole, PeopleKind,
   Activity, ContributorsReport, ProjectMember, PublicForm, Role, ShareMode, Sharing, JoinPreview, MapMember, MapRole, MapSettings, PublishInput, ReviewStatus,
   FormTemplate, FormField,
@@ -147,6 +147,17 @@ export class MockApi implements Api {
       subscription_starts: org.subscription_starts ?? null, subscription_ends: lic?.ends ?? null, grace_ends: lic?.grace_ends ?? null,
       limits: {}, features: [], url: window.location.origin };
     return [hub, ...this.otherProducts(org.id, !!org.suspended)];
+  }
+  async checklist(): Promise<ChecklistItem[]> {
+    await wait(); this.auth(); this.orgAdmin();
+    const products = (await this.orgProducts()).filter((p) => p.product !== "hub");
+    return [
+      { key: "people", title: "Add your people", hint: "Create accounts or invite your colleagues. You are the only person here so far.", done: this.orgState.members.length > 1, to: "org-add" },
+      ...products.map((p) => ({ key: `access-${p.product}`, title: `Give people a place in ${p.name}`, hint: "Owners and administrators can already open it. Everyone else needs a place.",
+        done: [...this.access].some((k) => k.startsWith(`${p.product}:`)), to: "org-products-h" })),
+      { key: "branding", title: "Make it yours", hint: "Add your logo and colour.", done: !!this.orgState.org.branding?.color, to: "org-brand-h" },
+      { key: "mfa", title: "Turn on two-step sign-in for yourself", hint: "Protects the account that controls everything else.", done: !!this.s.mfa?.enabled_at, to: "/settings/security" },
+    ];
   }
   private access = new Set<string>();
   private accessView(product: ProductId, lic: ProductLicence): ProductAccess {
@@ -658,6 +669,10 @@ export class MockApi implements Api {
       subscription_starts: input.subscription_starts ?? null, subscription_ends: input.subscription_ends ?? null, days_left: null,
       owner_name: input.owner_name.trim(), owner_email: email, created_at: new Date().toISOString(), licence_kind: demo ? "demo" : "paid", last_active: null,
       brand_name: input.brand_name?.trim() || null, brand_color: input.brand_color?.trim() || null, brand_seal_url: null });
+    if (input.products) {
+      const ps = (this.productState[o.id] ??= {});
+      for (const [pid, pi] of Object.entries(input.products)) ps[pid as ProductId] = { plan: pi.plan, kind: demo ? "demo" : (pi.licence_kind ?? "paid"), starts: o.subscription_starts, ends: o.subscription_ends };
+    }
     orgs.unshift(o);
     this.logLicence(o, demo ? "demo" : "create", input.invoice_ref, input.note);
     this.logStaff("org_create", o.id, { plan: o.plan, kind: o.licence_kind });

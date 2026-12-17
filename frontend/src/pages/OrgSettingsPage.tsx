@@ -5,6 +5,7 @@ import OrgDomains from "../components/OrgDomains";
 import OrgBranding from "../components/OrgBranding";
 import OrgTeams from "../components/OrgTeams";
 import ImportPeople from "../components/ImportPeople";
+import OrgChecklist from "../components/OrgChecklist";
 import ProductAccess from "../components/ProductAccess";
 import SupportVisits from "../components/SupportVisits";
 import LicenceKeyCard from "../components/LicenceKeyCard";
@@ -38,6 +39,7 @@ export default function OrgSettingsPage() {
   const nav = useNavigate();
   const [org, setOrg] = useState<Org | null>(null);
   const [members, setMembers] = useState<OrgMember[] | null>(null);
+  const [tick, setTick] = useState(0);
   const [projects, setProjects] = useState<Project[]>([]);
   const [error, setError] = useState<unknown>(null);
   const [name, setName] = useState("");
@@ -151,6 +153,7 @@ export default function OrgSettingsPage() {
 
       <div className="org-grid">
         <div className="org-main">
+          {admin && !isIndividual && <OrgChecklist refreshKey={`${tick}-${members?.length ?? 0}`} />}
           {admin && (
             <section className="card" aria-labelledby="org-add">
               <h2 id="org-add">Add a person</h2>
@@ -277,7 +280,7 @@ export default function OrgSettingsPage() {
             <p className="field-hint">{isIndividual ? "For a team, ask GeoEstate for an organization." : owner ? "For more people or another plan, contact GeoEstate." : "The organization owner manages the plan."}</p>
           </section>
 
-          {admin && !isIndividual && <ProductAccess />}
+          {admin && !isIndividual && <ProductAccess onChanged={() => setTick((n) => n + 1)} />}
 
           <LicenceKeyCard canInstall={admin} onInstalled={() => void load().then(() => refresh())} />
 

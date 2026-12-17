@@ -2,8 +2,9 @@ import { useState, type FormEvent } from "react";
 import { Button } from "../ui";
 import { loadApi } from "../../lib/api";
 import { DEMO_DAYS, KINDS, PLAN_CAPS, PLANS, dayAfter, demoEnd, today, yearFrom } from "../../lib/staffConsole";
-import type { AdminOrg, LicenceKind, OrgLimits, PeopleKind, PlanId } from "../../lib/types";
+import type { AdminOrg, AdminOrgInput, LicenceKind, OrgLimits, PeopleKind, PlanId, ProductPlan } from "../../lib/types";
 
+type OtherProduct = "land" | "check" | "farm" | "gis";
 export interface Draft { name: string; kind: LicenceKind; plan: PlanId; owner_name: string; owner_email: string; starts: string; ends: string;
   limits: Record<PeopleKind, string>; invoice_ref: string; note: string; request_id?: string;
   brand_name: string; brand_color: string;
@@ -11,21 +12,24 @@ export interface Draft { name: string; kind: LicenceKind; plan: PlanId; owner_na
   // preview), *_file a newly chosen file to upload on save, *_remove a request to clear the existing one.
   logo_current: string; logo_file: File | null; logo_remove: boolean;
   seal_current: string; seal_file: File | null; seal_remove: boolean;
-  home_current: string; home_file: File | null; home_remove: boolean }
+  home_current: string; home_file: File | null; home_remove: boolean;
+  products: Record<OtherProduct, { on: boolean; plan: ProductPlan; seats: string }> }
+const OTHER: { id: OtherProduct; name: string }[] = [{ id: "land", name: "Land Registry" }, { id: "check", name: "LandCheck" }, { id: "farm", name: "FarmScan" }, { id: "gis", name: "PolyGIS" }];
+const noProducts = (): Draft["products"] => ({ land: { on: false, plan: "standard", seats: "" }, check: { on: false, plan: "standard", seats: "" }, farm: { on: false, plan: "standard", seats: "" }, gis: { on: false, plan: "standard", seats: "" } });
 
 export const blankDraft = (kind: LicenceKind = "paid"): Draft => {
   const starts = today();
   return { name: "", kind, plan: kind === "demo" ? "advanced" : "standard", owner_name: "", owner_email: "", starts,
     ends: kind === "demo" ? demoEnd(starts) : yearFrom(starts), limits: { seats: "", collectors: "", viewers: "" }, invoice_ref: "", note: "",
     brand_name: "", brand_color: "", logo_current: "", logo_file: null, logo_remove: false, seal_current: "", seal_file: null, seal_remove: false,
-    home_current: "", home_file: null, home_remove: false };
+    home_current: "", home_file: null, home_remove: false, products: noProducts() };
 };
 export const draftFrom = (o: AdminOrg): Draft => ({ name: o.name, kind: o.licence_kind ?? "paid", plan: o.plan as PlanId, owner_name: o.owner_name ?? "",
   owner_email: o.owner_email ?? "", starts: o.subscription_starts ?? "", ends: o.subscription_ends ?? "", invoice_ref: "", note: "",
   limits: { seats: o.limits.seats?.toString() ?? "", collectors: o.limits.collectors?.toString() ?? "", viewers: o.limits.viewers?.toString() ?? "" },
   brand_name: o.brand_name ?? "", brand_color: o.brand_color ?? "",
   logo_current: o.logo_url ?? "", logo_file: null, logo_remove: false, seal_current: o.brand_seal_url ?? "", seal_file: null, seal_remove: false,
-  home_current: o.home_image_url ?? "", home_file: null, home_remove: false });
+  home_current: o.home_image_url ?? "", home_file: null, home_remove: false, products: noProducts() });
 /** The next year after the current end date, as a renewal. */
 export const renewalDraft = (o: AdminOrg): Draft => {
   const d = draftFrom(o);
@@ -33,6 +37,9 @@ export const renewalDraft = (o: AdminOrg): Draft => {
   return { ...d, kind: "paid", plan: d.plan === "individual" ? "standard" : d.plan, starts, ends: yearFrom(starts) };
 };
 const limitsOf = (d: Draft): OrgLimits => Object.fromEntries(KINDS.filter((k) => d.limits[k.key].trim() !== "").map((k) => [k.key, Number(d.limits[k.key])]));
+
+const productsOf = (d: Draft): NonNullable<AdminOrgInput["products"]> => Object.fromEntries(OTHER.filter((p) => d.products[p.id].on).map((p) => [p.id,
+  { plan: d.products[p.id].plan, ...(d.products[p.id].seats.trim() ? { limits: { seats: Number(d.products[p.id].seats) } } : {}) }]));
 
 /** Set up a customer, or change or renew its licence. Every change is kept in the licence history with its invoice. */
 export default function CustomerForm({ orgId, initial, title, onSaved, onCancel }: {
@@ -70,7 +77,7 @@ export default function CustomerForm({ orgId, initial, title, onSaved, onCancel 
       const brand = { brand_name: d.brand_name.trim(), brand_color: d.brand_color.trim() };
       const o = isNew
         ? await api.adminCreateOrg({ name: d.name.trim(), plan: d.plan, licence_kind: d.kind, owner_name: d.owner_name.trim(), owner_email: d.owner_email.trim(),
-            subscription_starts: d.starts || null, subscription_ends: d.ends || null, limits: limitsOf(d), request_id: d.request_id, ...extra, ...brand })
+            subscription_starts: d.starts || null, subscription_ends: d.ends || null, limits: limitsOf(d), request_id: d.request_id, ...extra, ...brand, products: productsOf(d) })
         : await api.adminUpdateOrg(orgId, { name: d.name.trim(), plan: d.plan, licence_kind: d.kind, limits: limitsOf(d), ...extra, ...brand,
             ...(d.starts || d.ends ? { subscription_starts: d.starts || null, subscription_ends: d.ends || null } : { clear_dates: true }) });
       // The logo and seal are images, uploaded (or cleared) after the org exists.
@@ -110,6 +117,25 @@ export default function CustomerForm({ orgId, initial, title, onSaved, onCancel 
           </label>
         ))}
       </fieldset>
+      {isNew && (
+        <fieldset className="admin-plans">
+          <legend>Other products <span className="muted">(Geohub is always included; they run on the dates below)</span></legend>
+          {OTHER.map((p) => {
+            const v = d.products[p.id];
+            const upd = (patch: Partial<typeof v>) => set("products", { ...d.products, [p.id]: { ...v, ...patch } });
+            return (
+              <div key={p.id} className={`org-role-opt${v.on ? " is-on" : ""}`}>
+                <label><input type="checkbox" checked={v.on} onChange={(e) => upd({ on: e.target.checked })} /> <strong>{p.name}</strong></label>
+                {v.on && (<span className="admin-product-opts">
+                  <label>Plan <select aria-label={`${p.name} plan`} value={v.plan} onChange={(e) => upd({ plan: e.target.value as ProductPlan })}>
+                    <option value="standard">Standard</option><option value="advanced">Advanced</option></select></label>{" "}
+                  <label>Seats <input aria-label={`${p.name} seats`} type="number" min={1} style={{ width: 80 }} placeholder="plan's" value={v.seats} onChange={(e) => upd({ seats: e.target.value })} /></label>
+                </span>)}
+              </div>
+            );
+          })}
+        </fieldset>
+      )}
       {isNew && (
         <div className="org-add-row">
           <div className="field"><label htmlFor="ao-owner">Owner's name</label>

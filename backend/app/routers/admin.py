@@ -182,7 +182,7 @@ async def create_org(body: AdminOrgIn, request: Request, user=Depends(staff.staf
     licence is a month of Organization Advanced from today."""
     org_id = await setup_org(conn, body, user["id"])
     await _staff_audit(conn, "org_create", user, request, org_id, plan=body.plan if body.licence_kind == "paid" else licences.DEMO_PLAN,
-                       kind=body.licence_kind, owner=body.owner_email.lower())
+                       kind=body.licence_kind, owner=body.owner_email.lower(), products=sorted(body.products))
     return await _org(conn, await _one(conn, org_id))
 
 
@@ -229,10 +229,17 @@ async def setup_org(conn, body: AdminOrgIn, actor_id=None, note_suffix: str = ""
                            (org["id"], body.request_id))
     note = " ".join(x for x in ((body.note or "").strip(), note_suffix) if x) or None
     await licences.record(conn, org["id"], "demo" if body.licence_kind == "demo" else "create", actor_id, body.invoice_ref, note)
+    for pid, pi in body.products.items():
+        kind = "demo" if body.licence_kind == "demo" else pi.licence_kind
+        act = await products.put(conn, org["id"], pid, plan=pi.plan, kind=kind, starts=pi.subscription_starts or starts,
+                                 ends=pi.subscription_ends or ends, limits_=pi.limits, features_=pi.features)
+        await products.record(conn, org["id"], pid, act, actor_id, body.invoice_ref, pi.note or note)
     link = (f"{settings.app_url}/set-password?token={await passwords.issue(conn, uid, 'set')}" if not existing
             else settings.app_url)
     what = (f"a one-month demo of the {orgs.PLAN_NAMES[plan]} plan, until {ends:%-d %B %Y}" if body.licence_kind == "demo"
             else f"the {orgs.PLAN_NAMES[plan]} plan")
+    if body.products:
+        what += ", with " + ", ".join(products.PRODUCTS[p] for p in body.products)
     await send_email(email, f"Your Geohub organization {body.name} is ready",
                      f"Hello {body.owner_name.split()[0] if not existing else existing['name'].split()[0]},\n\n"
                      f"Your organization \"{body.name}\" is set up on Geohub, on {what}, and you are its owner. "

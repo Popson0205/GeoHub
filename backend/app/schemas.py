@@ -1211,6 +1211,8 @@ class AdminOrgIn(BaseModel):
     note: str | None = Field(None, max_length=1000)
     brand_name: str | None = Field(None, max_length=120, description="White-label suite/wordmark shown in place of 'Geohub'")
     brand_color: str | None = Field(None, description="Brand colour #rrggbb")
+    products: dict[Literal["land", "check", "farm", "gis"], ProductIn] = Field(
+        default_factory=dict, description="Other GeoEstate products licensed with the customer; no dates = the customer's own")
 
 
 class AdminOrgPatch(BaseModel):

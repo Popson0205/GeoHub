@@ -376,3 +376,9 @@ th[aria-sort] { color: var(--ink-900); }
 .flag-row.flag-gps, .flag-row.flag-duplicate { background: var(--warning-50); color: var(--warn-ink); border-left: 3px solid var(--warning-600); }
 .flag-row.flag-manual { background: var(--n-50); color: var(--n-700); border-left: 3px solid var(--n-300); }
 .flag-row .link-btn { margin-left: 6px; border: 0; background: none; padding: 0; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.org-start { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.org-start .is-done { opacity: .75; }
+.org-start .link-btn { text-align: left; text-decoration: underline; }
+.org-product h3 { margin: 12px 0 2px; }
+.org-access { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.admin-product-opts { display: inline-flex; gap: 12px; flex-wrap: wrap; margin-left: 12px; }

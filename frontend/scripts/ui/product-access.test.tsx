@@ -42,5 +42,6 @@ const ok = (c: boolean, m: string) => { console.log((c ? "PASS " : "FAIL ") + m)
   ok(/all are in use/.test(text()) && !(card().getByLabelText("Tolu Adeyemi can open Land Registry") as HTMLInputElement).checked, "with every seat used, another place is refused and says why");
   fireEvent.click(card().getByLabelText("Musa Bello can open Land Registry")); await settle();
   ok(/2 of 3 seats in use/.test(text()), "taking a place away frees the seat");
+  ok(/Getting started/.test(text()) && /Give people a place in Land Registry/.test(text()), "a new owner sees the first steps, including product access");
   process.exit(process.exitCode ?? 0);
 })();
