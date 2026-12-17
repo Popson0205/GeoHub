@@ -111,6 +111,8 @@ takes its licences from it. See [docs/LICENCE_KEYS.md](docs/LICENCE_KEYS.md).
 Geohub account: register each app in `ID_CLIENTS`, and only people whose organization has that product (or GeoEstate
 staff) get in. See [docs/GEOESTATE_ID.md](docs/GEOESTATE_ID.md); kits for apps are in `clients/`.
 
+An app can also have a **portal** entry, e.g. `{"id":"land-portal","product":"land","portal":true,"redirect_uris":[...],"secret":"..."}`: for people outside any customer's organization (an outside licensed surveyor). They sign in with their own GeoEstate ID and need no organization, licence or seat; the token carries no organization, and the app decides what they may do.
+
 **The GeoEstate CRM link.** The CRM (a separate app, where invoices are made) reads customers and website requests,
 sets up customers, and switches on the licence a paid invoice buys. Set `CRM_LINK_KEY` here to a random string of 32+
 characters, and the same value as `GEOHUB_LINK_KEY` in the CRM. Without it the link is off (`/crm-link/*` answers 404).

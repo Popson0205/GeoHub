@@ -95,7 +95,10 @@ def _clients(raw: str) -> dict[str, dict]:
             raise ValueError(f"ID_CLIENTS: {cid}'s secret must be 32+ characters")
         out[cid] = {"id": cid, "product": product, "name": products.PRODUCTS[product],
                     "redirect_uris": [u.strip() for u in c.get("redirect_uris", []) if u.strip()],
-                    "secret_hash": hash_token(secret) if secret else None}
+                    "secret_hash": hash_token(secret) if secret else None,
+                    # a portal client is for people outside any office (an outside surveyor): they sign in with their own GeoEstate ID,
+                    # need no organization or licence, and the token says nothing about one. The app decides what such a person may do.
+                    "portal": bool(c.get("portal"))}
     return out
 
 
@@ -141,6 +144,9 @@ async def claims_for(conn, user_id, c: dict) -> dict:
     u = await cur.fetchone()
     if not u:
         raise Problem(401, "Unknown user.", code="invalid_token")
+    if c.get("portal"):
+        return {"sub": str(u["id"]), "aud": c["id"], "email": u["email"], "name": u["name"], "mfa": u["mfa_enabled"],
+                "org": None, "product": None, "staff_role": None, "portal": True}
     m = await orgs.membership(conn, user_id)
     product = None
     if m:
