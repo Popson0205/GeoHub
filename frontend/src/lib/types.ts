@@ -126,7 +126,8 @@ export interface ProductInput {
 export type LicenceStatus = "free" | "demo" | "active" | "grace" | "expired" | "suspended";
 export interface AdminOrgInput { name: string; plan: PlanId; owner_name: string; owner_email: string; licence_kind?: LicenceKind;
   subscription_starts?: string | null; subscription_ends?: string | null; limits?: OrgLimits; request_id?: string;
-  invoice_ref?: string; note?: string; brand_name?: string; brand_color?: string }
+  invoice_ref?: string; note?: string; brand_name?: string; brand_color?: string;
+  products?: Partial<Record<Exclude<ProductId, "hub">, { plan: ProductPlan; licence_kind?: LicenceKind; limits?: Record<string, number | null> }>> }
 export interface AdminOrgPatch { name?: string; plan?: PlanId; licence_kind?: LicenceKind; subscription_starts?: string | null; subscription_ends?: string | null;
   clear_dates?: boolean; limits?: OrgLimits; invoice_ref?: string; note?: string; brand_name?: string; brand_color?: string }
 export type StaffRole = "super_admin" | "account_manager" | "support" | "finance";
@@ -593,3 +594,6 @@ export interface ApiKey {
   user_id: string; user_name: string; user_email: string;
 }
 export interface ApiKeyCreated extends ApiKey { key: string }
+
+/** A first step for a new organization's owner; `to` is the heading to scroll to, or a page path. */
+export interface ChecklistItem { key: string; title: string; hint: string; done: boolean; to: string }

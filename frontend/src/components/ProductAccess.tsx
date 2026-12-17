@@ -6,7 +6,7 @@ import { useToast } from "./ui";
 const day = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
 
 /** The other GeoEstate products the organization has: their licence, seats in use, and who may open each. For owners and administrators. */
-export default function ProductAccess() {
+export default function ProductAccess({ onChanged }: { onChanged?: () => void }) {
   const toast = useToast();
   const [items, setItems] = useState<Access[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -18,6 +18,7 @@ export default function ProductAccess() {
     try {
       const next = await (await loadApi()).setProductAccess(p.product, userId, granted);
       setItems((all) => (all ?? []).map((x) => (x.product === next.product ? next : x)));
+      onChanged?.();
     } catch (e) { toast(e instanceof Error ? e.message : "Could not change access.", "error"); } finally { setBusy(null); }
   }
 

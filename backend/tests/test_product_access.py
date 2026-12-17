@@ -67,3 +67,31 @@ def test_existing_members_keep_access_after_deploy(client, boss, outbox, apps):
     boss.put(f"/admin/orgs/{owner.org_id}/products/land", json={"plan": "advanced"})
     sql("INSERT INTO product_access (org_id, user_id, product) SELECT org_id, user_id, 'land' FROM org_members WHERE org_id = %s", owner.org_id)
     assert sign_in(member, apps.new_verifier(), apps).status_code == 200
+
+
+def test_customer_set_up_with_products_in_one_step_and_a_checklist(client, boss, outbox):
+    email = f"{uid()}@example.com"
+    r = boss.post("/admin/orgs", json={"name": "Ondo Surveyor-General", "plan": "advanced", "owner_name": "Dayo Owner", "owner_email": email,
+                                        "subscription_ends": "2027-12-31",
+                                        "products": {"land": {"plan": "advanced", "limits": {"seats": 5}}, "gis": {"plan": "standard"}}})
+    assert r.status_code == 201, r.text
+    org_id = r.json()["id"]
+    got = {p["product"]: p for p in boss.get(f"/admin/orgs/{org_id}").json()["products"]}
+    assert set(got) >= {"land", "gis"} and got["land"]["plan"] == "advanced" and got["land"]["limits"]["seats"] == 5
+    assert got["land"]["subscription_ends"] == "2027-12-31"          # no dates of its own: the customer's
+    assert any("Land Registry" in m["body"] for m in outbox if m["to"] == email)
+    bad = boss.post("/admin/orgs", json={"name": "X", "owner_name": "Y", "owner_email": f"{uid()}@example.com", "products": {"nope": {"plan": "standard"}}})
+    assert bad.status_code == 422
+
+
+def test_checklist_ticks_itself(client, boss, outbox):
+    owner = Actor(client, "List Owner")
+    boss.put(f"/admin/orgs/{owner.org_id}/products/land", json={"plan": "standard"})
+    done = lambda: {i["key"]: i["done"] for i in owner.get("/org/checklist").json()}
+    d = done()
+    assert d["people"] is False and d["access-land"] is False and d["branding"] is False and "mfa" in d
+    member = add(owner, client, "Check Member")
+    owner.put(f"/org/product-access/land/{member.id}", json={"granted": True})
+    d = done()
+    assert d["people"] is True and d["access-land"] is True
+    assert member.get("/org/checklist").status_code == 403

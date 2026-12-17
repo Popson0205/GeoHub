@@ -7,7 +7,7 @@ from uuid import UUID
 from email_validator import EmailNotValidError, validate_email
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, Response, UploadFile
 
-from .. import product_access, branding, domains, licence_keys, orgs, peopleimport, products, ratelimit
+from .. import checklist, product_access, branding, domains, licence_keys, orgs, peopleimport, products, ratelimit
 from ..audit import audit
 from ..config import settings
 from ..db import get_conn
@@ -47,6 +47,12 @@ async def get_org(user=Depends(current_user), conn=Depends(get_conn)):
 async def get_products(user=Depends(current_user), conn=Depends(get_conn)):
     m = await orgs.require_membership(conn, user)
     return await products.of_org(conn, m["org_id"])
+
+
+@router.get("/checklist", summary="The first steps for a new organization, ticked as they are done (admins)")
+async def get_checklist(user=Depends(current_user), conn=Depends(get_conn)):
+    m = await orgs.require_org_role(conn, user, "admin")
+    return await checklist.of_org(conn, m["org_id"])
 
 
 @router.get("/product-access", summary="Each product's licence, its seats, and who has access (admins)")
