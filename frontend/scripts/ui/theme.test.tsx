@@ -14,7 +14,7 @@ const ok = (c: boolean, m: string) => { console.log((c ? "PASS " : "FAIL ") + m)
   const { getTheme } = await import("../../src/lib/theme");
   const { default: Shell } = await import("../../src/components/Shell");
   const root = document.documentElement;
-  ok(getTheme() === "system" && !root.hasAttribute("data-theme"), "by default the app follows the device setting");
+  ok(getTheme() === "dark", "by default the app uses the dark workspace style");
 
   const api: any = await loadApi();
   await api.login("demo@geohub.test", "demo");
@@ -22,12 +22,12 @@ const ok = (c: boolean, m: string) => { console.log((c ? "PASS " : "FAIL ") + m)
   const menu = await screen.findByRole("button", { name: /account menu/ }, { timeout: 4000 });
   await act(async () => { fireEvent.click(menu); });
   const choice = (n: string) => screen.getByRole("menuitemradio", { name: n });
-  ok(choice("Auto").getAttribute("aria-checked") === "true", "the account menu shows Appearance with Auto chosen");
+  ok(choice("Dark").getAttribute("aria-checked") === "true", "the account menu shows Appearance with Dark chosen");
 
   await act(async () => { fireEvent.click(choice("Dark")); });
   ok(root.getAttribute("data-theme") === "dark" && localStorage.getItem("geohub.theme") === "dark" && choice("Dark").getAttribute("aria-checked") === "true", "Dark switches the page at once and is remembered");
   await act(async () => { fireEvent.click(choice("Light")); });
   ok(root.getAttribute("data-theme") === "light" && getTheme() === "light", "Light overrides a dark device");
   await act(async () => { fireEvent.click(choice("Auto")); });
-  ok(!root.hasAttribute("data-theme") && localStorage.getItem("geohub.theme") === null, "Auto goes back to following the device");
+  ok(!root.hasAttribute("data-theme") && localStorage.getItem("geohub.theme") === "system", "Auto goes back to following the device");
 })();

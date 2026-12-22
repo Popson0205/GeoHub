@@ -88,9 +88,9 @@
   --primary-hover: var(--green-700);    /* filled green button on hover (white text) */
   --danger-strong: var(--danger-700);   /* error toast background (white text) */
   --info-ink: #174ea6;
-  --chrome-950: #0b1d19;                /* top bar, collector header, hero panels: dark in both themes */
-  --chrome-900: #10241f;
-  --chrome-800: #17342d;
+  --chrome-950: #0b1220;                /* top bar, collector header, hero panels: dark in both themes */
+  --chrome-900: #0f1a2e;
+  --chrome-800: #121f36;
   --inverse: var(--ink-900);            /* dark pills on the page: toasts, selection bar, active filter */
   --thumb-a: #e3ece0;                   /* card placeholder artwork */
   --thumb-b: #efece0;
@@ -151,20 +151,20 @@
 @media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --n-0: #151d1a; --n-25: #121a17; --n-50: #0e1412; --n-100: #1f2a26; --n-200: #29352f; --n-300: #364640;
-    --n-400: #52645d; --n-500: #82948c; --n-600: #a3b3ac; --n-700: #c4d0cb; --n-800: #dde6e2;
-    --ink-950: #f1f6f3; --ink-900: #e4ece8; --ink-800: #cbd6d1;
-    --green-50: #13261f; --green-100: #1b3a2e; --green-200: #24503f; --green-300: #3a7a5f; --green-400: #4fae89; --green-500: #4fae89;
-    --green-600: #207d5b; --green-700: #5bbd96; --green-800: #a9dec7; --green-900: #c6ecdb;
+    --n-0: #121f36; --n-25: #0f1a2e; --n-50: #0b1220; --n-100: #16253f; --n-200: #22324f; --n-300: #2d4468;
+    --n-400: #4a6188; --n-500: #8fa1bd; --n-600: #a9b8d0; --n-700: #c3cfe3; --n-800: #dbe4f1;
+    --ink-950: #f4f7fc; --ink-900: #e6edf7; --ink-800: #c9d5e6;
+    --green-50: #0f2a2e; --green-100: #123a40; --green-200: #14515a; --green-300: #1b8a8a; --green-400: #2dd4bf; --green-500: #2dd4bf;
+    --green-600: #14b8a6; --green-700: #2dd4bf; --green-800: #99f0e3; --green-900: #c4f7ef;
     --accent-50: #33190f; --accent-100: #4a2416; --accent-500: #f08a5d;
-    --success-50: #13261f; --warning-50: #2a2210; --warning-100: #3a2e12; --warning-600: #c99a3a; --warn-ink: #f2cd75;
+    --success-50: #0f2a2e; --warning-50: #2a2210; --warning-100: #3a2e12; --warning-600: #c99a3a; --warn-ink: #f2cd75;
     --danger-50: #2c1514; --danger-100: #45201c; --danger-600: #f28b80; --danger-700: #ffb4ab;
-    --info-50: #142540; --info-600: #8ab8ff; --info-ink: #8ab8ff;
+    --info-50: #12263f; --info-600: #8ab8ff; --info-ink: #8ab8ff;
     --focus: #8ab8ff;
-    --link: #5bbd96; --link-hover: #7fd3b0;
-    --primary-hover: #1b7253; --danger-strong: #8f1d13;
-    --inverse: #2a3a35;
-    --thumb-a: #17231f; --thumb-b: #1b2622;
+    --link: #2dd4bf; --link-hover: #5eead4;
+    --primary-hover: #0f9f8f; --danger-strong: #8f1d13;
+    --inverse: #1d3354;
+    --thumb-a: #14233b; --thumb-b: #182943;
     --tag-new-bg: #3a2e12; --tag-new-ink: #f2cd75; --tag-mod-bg: #142540; --tag-mod-ink: #8ab8ff; --tag-sub-bg: #2a2140; --tag-sub-ink: #c9b4f0;
     --sh-xs: 0 1px 2px rgba(0, 0, 0, .35);
     --sh-sm: 0 1px 3px rgba(0, 0, 0, .4), 0 1px 2px rgba(0, 0, 0, .3);
@@ -174,20 +174,20 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --n-0: #151d1a; --n-25: #121a17; --n-50: #0e1412; --n-100: #1f2a26; --n-200: #29352f; --n-300: #364640;
-  --n-400: #52645d; --n-500: #82948c; --n-600: #a3b3ac; --n-700: #c4d0cb; --n-800: #dde6e2;
-  --ink-950: #f1f6f3; --ink-900: #e4ece8; --ink-800: #cbd6d1;
-  --green-50: #13261f; --green-100: #1b3a2e; --green-200: #24503f; --green-300: #3a7a5f; --green-400: #4fae89; --green-500: #4fae89;
-  --green-600: #207d5b; --green-700: #5bbd96; --green-800: #a9dec7; --green-900: #c6ecdb;
+  --n-0: #121f36; --n-25: #0f1a2e; --n-50: #0b1220; --n-100: #16253f; --n-200: #22324f; --n-300: #2d4468;
+  --n-400: #4a6188; --n-500: #8fa1bd; --n-600: #a9b8d0; --n-700: #c3cfe3; --n-800: #dbe4f1;
+  --ink-950: #f4f7fc; --ink-900: #e6edf7; --ink-800: #c9d5e6;
+  --green-50: #0f2a2e; --green-100: #123a40; --green-200: #14515a; --green-300: #1b8a8a; --green-400: #2dd4bf; --green-500: #2dd4bf;
+  --green-600: #14b8a6; --green-700: #2dd4bf; --green-800: #99f0e3; --green-900: #c4f7ef;
   --accent-50: #33190f; --accent-100: #4a2416; --accent-500: #f08a5d;
-  --success-50: #13261f; --warning-50: #2a2210; --warning-100: #3a2e12; --warning-600: #c99a3a; --warn-ink: #f2cd75;
+  --success-50: #0f2a2e; --warning-50: #2a2210; --warning-100: #3a2e12; --warning-600: #c99a3a; --warn-ink: #f2cd75;
   --danger-50: #2c1514; --danger-100: #45201c; --danger-600: #f28b80; --danger-700: #ffb4ab;
-  --info-50: #142540; --info-600: #8ab8ff; --info-ink: #8ab8ff;
+  --info-50: #12263f; --info-600: #8ab8ff; --info-ink: #8ab8ff;
   --focus: #8ab8ff;
-  --link: #5bbd96; --link-hover: #7fd3b0;
-  --primary-hover: #1b7253; --danger-strong: #8f1d13;
-  --inverse: #2a3a35;
-  --thumb-a: #17231f; --thumb-b: #1b2622;
+  --link: #2dd4bf; --link-hover: #5eead4;
+  --primary-hover: #0f9f8f; --danger-strong: #8f1d13;
+  --inverse: #1d3354;
+  --thumb-a: #14233b; --thumb-b: #182943;
   --tag-new-bg: #3a2e12; --tag-new-ink: #f2cd75; --tag-mod-bg: #142540; --tag-mod-ink: #8ab8ff; --tag-sub-bg: #2a2140; --tag-sub-ink: #c9b4f0;
   --sh-xs: 0 1px 2px rgba(0, 0, 0, .35);
   --sh-sm: 0 1px 3px rgba(0, 0, 0, .4), 0 1px 2px rgba(0, 0, 0, .3);
