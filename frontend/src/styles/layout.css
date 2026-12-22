@@ -915,8 +915,8 @@ body.is-dnd * { cursor: grabbing !important; }
 .plan-entry { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; background: var(--n-50, #f5f5f4); font-size: 13px; }
 
 /* ---- administration area: a sidebar beside Organization, Account security and the staff console ---- */
-.admin-area { display: grid; grid-template-columns: 232px minmax(0, 1fr); flex: 1; min-height: 0; }
-.admin-side { padding: var(--s-6) var(--s-3); border-right: 1px solid var(--line); background: var(--n-25); display: flex; flex-direction: column; gap: var(--s-5); }
+.admin-area { position: relative; display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); flex: 1 1 0; min-height: 0; overflow: hidden; }   /* the page body scrolls here, not the outer page */
+.admin-side { overflow-y: auto; padding: var(--s-6) var(--s-3); border-right: 1px solid var(--line); background: var(--n-25); display: flex; flex-direction: column; gap: var(--s-5); }
 .admin-label { padding: 6px var(--s-3); font-size: 10.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 .admin-side a { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 var(--s-3); border-radius: var(--r-md); color: var(--n-700); text-decoration: none; font-weight: 500; }
 .admin-side a:hover { background: var(--n-100); color: var(--ink-900); }
@@ -924,7 +924,8 @@ body.is-dnd * { cursor: grabbing !important; }
 .admin-back { margin-top: auto; border-top: 1px solid var(--line); padding-top: var(--s-3); }
 .admin-body { min-width: 0; overflow: auto; }
 @media (max-width: 900px) {
-  .admin-area { grid-template-columns: 1fr; }
+  .admin-area { grid-template-columns: 1fr; grid-template-rows: auto; overflow: visible; flex: 0 0 auto; }
+  .admin-body { overflow: visible; }
   .admin-side { flex-direction: row; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-right: 0; border-bottom: 1px solid var(--line); }
   .admin-label { display: none; } .admin-group { display: flex; gap: var(--s-1); flex-wrap: wrap; } .admin-back { margin: 0; border: 0; padding: 0; }
 }
