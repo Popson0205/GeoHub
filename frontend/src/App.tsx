@@ -1,5 +1,6 @@
 import { Link, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { lazy, Suspense, type ReactNode } from "react";
+import SettingsLayout from "./components/SettingsLayout";
 import Shell from "./components/Shell";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { Loading } from "./components/ui";
@@ -140,10 +141,12 @@ export default function App() {
         <Route path="/collect/:projectId/forms/:formId/share" element={<RequireAuth><SharePage /></RequireAuth>} />
         <Route path="/collect/:projectId/data" element={<RequireAuth><DataPage /></RequireAuth>} />
         <Route path="/collect/:projectId/activity" element={<RequireAuth><ActivityPage /></RequireAuth>} />
-        <Route path="/settings/organization" element={<RequireAuth><OrgSettingsPage /></RequireAuth>} />
-        <Route path="/settings/security" element={<RequireAuth><SecurityPage /></RequireAuth>} />
-        <Route path="/admin" element={<RequireAuth><AdminPage /></RequireAuth>} />
-        <Route path="/admin/customers/:orgId" element={<RequireAuth><AdminCustomerPage /></RequireAuth>} />
+        <Route element={<SettingsLayout />}>
+          <Route path="/settings/organization" element={<RequireAuth><OrgSettingsPage /></RequireAuth>} />
+          <Route path="/settings/security" element={<RequireAuth><SecurityPage /></RequireAuth>} />
+          <Route path="/admin" element={<RequireAuth><AdminPage /></RequireAuth>} />
+          <Route path="/admin/customers/:orgId" element={<RequireAuth><AdminCustomerPage /></RequireAuth>} />
+        </Route>
         {/* Dashboards: their own app. A gallery, a reports page, and the builder above */}
         <Route path="/dashboards" element={<RequireAuth><DashboardApp /></RequireAuth>} />
         <Route path="/dashboards/reports" element={<RequireAuth><DashboardReports /></RequireAuth>} />
